@@ -2,9 +2,26 @@
   if (window.__maiFix) return;
   window.__maiFix = true;
   const style = document.createElement('style');
-  style.textContent = `html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button,canvas,.pad,.actions{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.row,button{user-select:none}.screen{max-height:62vh!important}canvas{touch-action:none}@media(max-width:720px){.screen{max-height:58dvh!important;aspect-ratio:400/246}}.layer{user-select:none}`;
+  style.textContent = `html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button,canvas,.pad,.actions{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.screen{max-height:65vh!important}canvas{touch-action:none}@media(max-width:720px){.screen{max-height:60dvh!important;aspect-ratio:400/246}}
+body.immersive{overflow:hidden}body.immersive .grid{display:block}body.immersive .screen{position:fixed;inset:0;z-index:1;aspect-ratio:auto!important;max-height:none!important;border:0;border-radius:0;background:#101c1f}body.immersive #view{width:100%;height:100%;object-fit:contain;background:#101c1f}body.immersive .top{position:fixed;z-index:6;top:0;left:0;right:0;background:linear-gradient(#101c1fee,#101c1f00);padding:6px 10px}body.immersive .side{position:fixed;z-index:5;top:44px;left:8px;right:8px;max-height:26dvh;overflow:auto;background:#1c2d2cde;border:1px solid #ffffff2e;padding:6px 9px}body.immersive .meters{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 8px}body.immersive .meter{grid-template-columns:44px 1fr 20px;font-size:9px}body.immersive .route,body.immersive .desktopHint{display:none}body.immersive .objective{min-height:0;font-size:11px}body.immersive .touch{position:fixed;z-index:6;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));margin:0;background:#1c2d2cd9;backdrop-filter:blur(6px);border-color:#ffffff33}body.immersive .say{bottom:104px}body.immersive .label{top:46px;font-size:11px}body.immersive .pad button{width:44px;height:42px}#fullscreenBtn{padding:.3rem .55rem;font-size:16px}`;
   document.head.append(style);
   const cv = document.getElementById('view');
+  const top = document.querySelector('.top');
+  if (top && !document.getElementById('fullscreenBtn')) {
+    const fs = document.createElement('button');
+    fs.id = 'fullscreenBtn'; fs.type = 'button'; fs.textContent = '⛶'; fs.title = 'Vollbild'; fs.setAttribute('aria-label', 'Vollbild umschalten');
+    fs.addEventListener('click', async () => {
+      const on = !document.body.classList.contains('immersive');
+      document.body.classList.toggle('immersive', on);
+      fs.textContent = on ? '▣' : '⛶';
+      try {
+        if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        if (!on && document.fullscreenElement) await document.exitFullscreen();
+      } catch {}
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+    });
+    top.prepend(fs);
+  }
   document.addEventListener('contextmenu', e => { if (e.target.closest('button,canvas,.pad')) e.preventDefault(); });
   document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('pointerdown', () => { window.__tap = null; }, { capture: true }));
   cv.addEventListener('pointerdown', e => {

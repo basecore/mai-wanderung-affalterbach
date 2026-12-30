@@ -1,9 +1,9 @@
-const VERSION = '1.2.1';
+const VERSION = '1.2.2';
 const PREFIX = 'mai-marsch:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const scoped = path => new URL(path, self.registration.scope).href;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fixes.js'].map(scoped);
-const FIX_STYLE = '<style id="mai-fix-css">html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button,canvas,.pad,.actions{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.screen{max-height:62vh!important}canvas{touch-action:none}@media(max-width:720px){.screen{max-height:58dvh!important;aspect-ratio:400/246}}</style>';
+const FIX_STYLE = '<style id="mai-fix-css">html,body{-webkit-user-select:none;user-select:none}.screen{max-height:65vh!important}@media(max-width:720px){.screen{max-height:60dvh!important;aspect-ratio:400/246}}</style>';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
