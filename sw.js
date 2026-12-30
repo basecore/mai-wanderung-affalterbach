@@ -2,7 +2,7 @@ const VERSION = '1.1.0';
 const PREFIX = 'mai-marsch:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const scoped = path => new URL(path, self.registration.scope).href;
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'].map(scoped);
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'].map(scoped);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
