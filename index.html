@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><meta name='theme-color' content='#182d2a'><link rel='manifest' href='./manifest.webmanifest'><link rel='icon' href='./icon.svg' type='image/svg+xml'><title>Mai-Marsch · Affalterbach</title><link rel='stylesheet' href='./style.css'></head>
+<body><main class='shell'><header class='top'><span class='brand'>MAI-MARSCH <small>1.1.0</small></span><button id='pause' aria-label='Pause oder Menü'>Menü ≡</button></header>
+<div class='grid'><div><div class='screen'><canvas id='view' width='400' height='246' aria-label='Spielfeld Affalterbach'></canvas><div class='label' id='location'></div><div class='say' id='say' hidden></div></div><div class='touch'><div class='pad' aria-label='Steuerkreuz'><button data-dir='up' aria-label='Nach oben'>↑</button><button data-dir='left' aria-label='Nach links'>←</button><button data-dir='down' aria-label='Nach unten'>↓</button><button data-dir='right' aria-label='Nach rechts'>→</button></div><div class='actions'><button class='primary' id='interact'>Aktion (E)</button><button id='group'>Gruppe (Q)</button><button id='talk'>Sprüche (R)</button></div></div></div>
+<aside class='side'><div class='objective' id='objective'></div><div class='meters' id='meters'></div><div class='route' id='route'></div><div class='hint desktopHint fine'>WASD / Pfeile · E Aktion · Q Gruppe · R Spruch · Esc Menü</div></aside></div></main>
+<div class='layer' id='layer' role='dialog' aria-modal='true' aria-label='Spielmenü' tabindex='-1'><section class='box' id='box'><h1>Mai-Marsch</h1><p id='loadStatus' role='status'>Lade das Spiel …</p></section></div>
+<script>
+(async () => {
+  for (let i = 1; i <= 8; i++) {
+    const path = './engine/' + String(i).padStart(2, '0') + '.js';
+    try {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = path; script.onload = resolve; script.onerror = reject;
+        document.head.append(script);
+      });
+    } catch {
+      const status = document.getElementById('loadStatus');
+      if (status) status.textContent = 'Der Spielcode ist noch nicht vollständig verfügbar. Bitte später neu laden.';
+      return;
+    }
+  }
+})();
+</script></body></html>
