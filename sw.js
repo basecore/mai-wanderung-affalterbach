@@ -1,8 +1,9 @@
-const VERSION = '1.3.1';
+importScripts('./patch.js');
+const VERSION = '1.4.0';
 const PREFIX = 'mai-marsch:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const scoped = path => new URL(path, self.registration.scope).href;
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fixes.js', './minis.js', './bubbles.js'].map(scoped);
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fixes.js', './minis.js', './features.js', './bubbles.js'].map(scoped);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
@@ -18,7 +19,7 @@ self.addEventListener('fetch', event => {
         if (!response.ok) return response;
         if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
         let html = await response.text();
-        html = html.replace(/1\.1\.0/g, VERSION).replace('</body>', '<script src="./fixes.js"></script><script src="./minis.js"></script><script src="./bubbles.js"></script></body>');
+        html = self.patchHtml(html.replace(/1\.1\.0/g, VERSION)).replace('</body>', '<script src="./fixes.js"></script><script src="./minis.js"></script><script src="./features.js"></script><script src="./bubbles.js"></script></body>');
         const out = new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         const cache = await caches.open(CACHE);
         cache.put(scoped('./index.html'), out.clone());
@@ -28,6 +29,12 @@ self.addEventListener('fetch', event => {
       }
     })());
   } else if (FILES.includes(event.request.url)) {
-    event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
+    event.respondWith((async () => {
+      const res = (await caches.match(event.request)) || await fetch(event.request);
+      if (event.request.url.endsWith('/fixes.js')) {
+        return new Response(self.patchFixes(await res.text()), { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } });
+      }
+      return res;
+    })());
   }
 });
