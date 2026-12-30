@@ -1,4 +1,4 @@
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 const PREFIX = 'mai-marsch:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const scoped = path => new URL(path, self.registration.scope).href;
@@ -20,7 +20,7 @@ self.addEventListener('fetch', event => {
         const type = response.headers.get('content-type') || '';
         if (!type.includes('text/html')) return response;
         let html = await response.text();
-        html = html.replace('</head>', FIX_STYLE + '</head>').replace('</body>', '<script src="./fixes.js"></script></body>');
+        html = html.replace(/1\.1\.0/g, VERSION).replace('</head>', FIX_STYLE + '</head>').replace('</body>', '<script src="./fixes.js"></script></body>');
         const out = new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         const cache = await caches.open(CACHE);
         cache.put(scoped('./index.html'), out.clone());
