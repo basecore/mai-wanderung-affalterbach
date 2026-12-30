@@ -59,4 +59,13 @@
     }
   }
   requestAnimationFrame(loop);
+
+  Object.assign(localTasks[0], { name: 'Dorffest: Essensmarken', short: 'Marken' });
+  Object.assign(taskDecks[0], {
+    title: 'Dorffest: Essensmarken',
+    who: 'Festwart',
+    intro: 'Am Kassenhäusle gibt es nichts ohne Marken. Gib sie in der Reihenfolge auf dem Zettel ab, sonst wird die Schlange sehr schwäbisch.',
+    picks: [['rot', 'Wurst-Marke'], ['gold', 'Brezel-Marke'], ['blue', 'Schorle-Marke']],
+    ok: 'Alle Marken passen. Die Kassiererin nickt. Das ist hier der höchste Orden.'
+  });
 })();
