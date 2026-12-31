@@ -19,6 +19,7 @@
       call.hidden=!!slow()||used()>=2||(used()>0&&s.signal);
       const p=task();
       if(p){const a=Math.atan2(p.y-s.y,p.x-s.x),dir=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(a/(Math.PI/4))+8)%8];info.textContent=(d(s,p)<27?'Jetzt: ':dir+' Zurück: ')+p.text;}
+      else if(wish&&!wish.done)info.textContent='Wunsch: '+wish.title+' ('+wish.who+')';
       else info.textContent=slow()?'Kein Rückruf nötig':used()+' von 2 Rückrufen';
     }
     tempo.onclick=()=>{if(!active()||panel)return;s.trailSlow=!s.trailSlow;paint();save();};
@@ -43,11 +44,17 @@
         sayLine('Hans',who+' hat sich verratscht. Hol mer die Person noch ab!');save();paint();
       }
     };
+    const songPool=[
+      ['Backstreet Boys','Everybody'],['Blümchen','Herz an Herz'],['Blümchen','Boomerang'],
+      ['Abbrunzati Boys','La Dolce Vita'],['Abbrunzati Boys','Mamma Maria'],
+      ['Worakls','Porto'],['Worakls','Salzburg'],['Backstreet Boys','I Want It That Way']
+    ];
+    let wishAt=now+14,wish=null,wishLine=null;
     const clothes=[['🧢','Cappie'],['👕','T-Shirt'],['🧥','Jacke'],['🧣','Schal']];
-    let run=null,dash=0,nap=null,nextNap=20,walked=0;
+    let run=null,nap=null,walked=0,idleT=0;
     const oldUpdate=update;update=function(dt){
-      oldUpdate(dt);if(s!==run){run=s;dash=0;nap=null;nextNap=20;walked=0;}
-      if(!active()||panel){dash=0;nap=null;return;}
+      oldUpdate(dt);if(s!==run){run=s;nap=null;walked=0;idleT=0;}
+      if(!active()||panel){nap=null;return;}
       if(moving){walked+=dt;s.trailWalk=(s.trailWalk||0)+dt;
         if(!task()&&s.trailWalk>=(s.trailNextDrop??9)&&wheels[1]&&d(s,wheels[1])<110){
           const [emoji,text]=clothes[Math.floor(Math.random()*clothes.length)],w=wheels[1];
@@ -56,12 +63,26 @@
         }
       }
       const h=people[0];if(!h)return;
+      const hx=s.hx??1,hy=s.hy??0;
+      if(now>=wishAt&&!wish&&people.length>2){
+        const [band,title]=songPool[Math.floor(Math.random()*songPool.length)];
+        const who=names[2+1+Math.floor(Math.random()*(Math.min(9,people.length-2)))];
+        wish={band,title,who,until:now+11};
+        wishLine=who+' wünscht sich „'+title+'“ von '+band+'!';
+        sayLine('Hans','DJ '+ 'Inge, '+who+' will „'+title+'“ von '+band+'!');
+        if(!slow()&&used()===0)apply({cohesion:-1});
+        wishAt=now+26+Math.random()*20;
+      }
+      if(wish&&now>=wish.until){wish=null;}
+      if(wish&&!wish.done&&(window.maiRadio?.()||slow())){wish.done=true;points(7,'Musikwunsch erfüllt: '+wish.title);apply({dj:6,cohesion:3});}
       if(nap&&now>=nap.until)nap=null;
-      if(nap){h.x=nap.x;h.y=nap.y;}else if(dash>0){
-        dash=Math.max(0,dash-dt);const hx=s.hx??1,hy=s.hy??0;
-        toward(h,{x:clamp(s.x+hx*72,25,land.width-25),y:clamp(s.y+hy*72,28,land.height-28)},0,155,dt);
-        if(!dash){nap={x:clamp(h.x-hy*34,25,land.width-25),y:clamp(h.y+hx*34,28,land.height-28),until:now+7};h.x=nap.x;h.y=nap.y;nextNap=walked+34+Math.random()*10;sayLine('Hans','I bin kurz auf der Decke. Nur die Auge ausruha.');}
-      }else if(moving&&walked>=nextNap)dash=3;
+      if(nap){h.x=nap.x;h.y=nap.y;if(moving){nap=null;}}
+      else if(!moving){idleT=(idleT||0)+dt;
+        if(idleT>6&&!nap){nap={x:clamp(s.x-hx*30,25,land.width-25),y:clamp(s.y+42,28,land.height-28),until:now+6};h.x=nap.x;h.y=nap.y;sayLine('Hans','Mir wartn a bissle. I leg mi auf d’ Decke.');}
+      }else{idleT=0;
+        const goal={x:clamp(s.x+hx*58,25,land.width-25),y:clamp(s.y+hy*58,28,land.height-28)};
+        toward(h,goal,0,176,dt);
+      }
     };
     setInterval(paint,250);
     const oldPerson=person;person=function(c,x,y,i,t,walk,player,act,dance,face){
@@ -92,7 +113,7 @@
       ['Hofladen: Kisten','Bestellung merken']
     ];
     for(const [a,b] of edits)h=h.replace(a,b);
-    return h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,keepDJ).replace(/1\.7\.[01]/g,'1.9.0').replace('</body>','<script>addEventListener("DOMContentLoaded",'+walkUpdate.toString()+',{once:true});</script><script src="festival-skip.js"></script></body>');
+    return h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,keepDJ).replace(/1\.7\.[01]/g,'1.10.0').replace('</body>','<script>addEventListener("DOMContentLoaded",'+walkUpdate.toString()+',{once:true});</script><script src="festival-skip.js"></script></body>');
   };
   self.patchTrailJs=(url,t)=>{
     if(url.endsWith('/minis.js'))t=t.replaceAll('im grünen Bereich','im gelben Bereich').replaceAll('Im grünen Bereich','Im gelben Bereich').replace('.bal i{position:absolute;top:0;bottom:0;background:#4f9a58}', '.bal i{position:absolute;top:0;bottom:0;background:#f4cf4f}');
