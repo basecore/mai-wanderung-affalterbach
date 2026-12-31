@@ -52,35 +52,63 @@
     setInterval(showLeave,300);
 
     const ui=document.createElement('style');
-    ui.textContent='.box button{font-size:clamp(11px,3.3vw,14px)!important;line-height:1.2;padding-left:6px!important;padding-right:6px!important;overflow-wrap:anywhere;hyphens:auto}#needsToggle{pointer-events:auto;width:100%;text-align:left;font-size:12px;padding:5px 8px;margin:4px 0}#needsSummary{font-size:11px;color:#ffd7a0;margin:2px 0}#trailBanner{position:fixed;left:8px;right:8px;z-index:30;display:none;align-items:center;gap:12px;padding:10px 14px;background:rgba(150,40,40,.94);border:3px solid #ffe08a;border-radius:12px;color:#fff;font-weight:700;font-size:clamp(16px,5vw,22px);pointer-events:none;box-shadow:0 4px 0 #3a1414}#trailBanner b{display:inline-block;font-size:34px;line-height:1;transition:transform .15s}';
+    ui.textContent=`#needsToggle,#needsSummary,#trailBanner,#scoreToast{font:inherit}
+#needsToggle{pointer-events:auto;font-size:inherit;padding:5px 8px;min-height:32px;margin:2px 0}
+#needsSummary{color:#ffd7a0;margin-left:6px}#trailBanner{border-left:3px solid #d97460;padding:3px 7px;margin:3px 0;background:#392c29;color:#fff4db;pointer-events:none}
+#trailBanner b{display:inline-block;width:1em;text-align:center;margin-right:6px}#scoreToast{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:95%;padding:4px 8px;color:#dcf4ce;background:#182f27;border:1px solid #729785;border-radius:6px;text-align:center;pointer-events:none}
+#scoreToast.neg{color:#ffd0c4}#pointFeed{visibility:hidden!important}.mai-repeat{display:none!important}
+.box.menu button{font-size:clamp(11px,3.3vw,14px);line-height:1.2;min-height:44px;padding-inline:6px;overflow-wrap:anywhere;white-space:normal}
+.box.menu .row:has(>[data-cmd=resume]){flex-wrap:wrap}.box.menu .row>[data-cmd=resume]{flex:0 0 100%}
+@media(max-width:720px),(pointer:coarse){
+ .touch .mai-dock{position:absolute;inset:auto 0 calc(100% + 5px);display:flex;gap:4px;justify-content:center;pointer-events:none}.touch #quick{position:static;inset:auto;gap:4px}
+ .touch #quick button,.touch #maiRecall{min-height:44px;min-width:0;padding:4px;border:1px solid #739382;border-radius:7px;background:#304e43;color:#fff1cf;font:inherit;line-height:1.12;box-shadow:none;overflow-wrap:anywhere}
+ .touch #quick button small{display:none}.touch #quick button[data-k=wc]{order:-2;background:#65443b}.touch #maiRecall{order:-1;pointer-events:auto}
+ .touch #interact,.touch #talk{min-height:44px;overflow-wrap:anywhere;white-space:normal}
+}`;
     document.head.append(ui);
-    const meters=document.getElementById('meters'),KEYN='mai-needs-open';
-    let open=localStorage.getItem(KEYN)==='1';
-    const toggle=document.createElement('button'),summary=document.createElement('div');
-    toggle.id='needsToggle';toggle.type='button';summary.id='needsSummary';
-    meters.before(toggle);toggle.after(summary);
-    const setOpen=v=>{open=v;try{localStorage.setItem(KEYN,v?'1':'0');}catch{}paintNeeds();};
-    toggle.onclick=()=>setOpen(!open);
-    function paintNeeds(){
-      toggle.textContent=(open?'▾ Bedürfnisse einklappen':'▸ Bedürfnisse anzeigen');
-      meters.style.display=open?'':'none';legend.style.display=open?'':'none';summary.style.display=open?'none':'';
-      if(!s||open)return;
-      const w=[];const hi=(n,v)=>{if(v>=70)w.push('⚠ '+n+' '+Math.round(v));},lo=(n,v)=>{if(v<=30)w.push('⚠ '+n+' '+Math.round(v));};
-      hi('Hunger',s.hunger);hi('Klo',s.bladder);hi('Pegel',s.heat);lo('Wasser',s.water);lo('Zusammenhalt',s.cohesion);lo('Kinderlaune',s.kids);lo('Laune',s.adult);lo('DJ Inge',s.dj);
-      summary.textContent=w.length?w.slice(0,4).join(' · '):'Alles im grünen Bereich';
+    const meters=document.getElementById('meters'),objective=document.getElementById('objective'),route=document.getElementById('route');
+    const mobile=matchMedia('(max-width:720px),(pointer:coarse)'),touch=document.querySelector('.touch');
+    const toggle=document.createElement('button'),summary=document.createElement('span');
+    toggle.id='needsToggle';toggle.type='button';toggle.setAttribute('aria-controls','meters');summary.id='needsSummary';meters.before(toggle,summary);
+    let open=false;try{open=localStorage.getItem('mai-needs-open')==='1';}catch{}
+    toggle.onclick=()=>{open=!open;try{localStorage.setItem('mai-needs-open',open?'1':'0');}catch{}paint();};
+    const banner=document.createElement('div'),arrow=document.createElement('b'),label=document.createElement('span');
+    banner.id='trailBanner';banner.hidden=true;arrow.textContent='➤';arrow.setAttribute('aria-hidden','true');banner.append(arrow,label);side.append(banner);
+    const toast=document.createElement('div');toast.id='scoreToast';toast.hidden=true;toast.setAttribute('role','status');side.append(toast);
+    const dock=document.createElement('div');dock.className='mai-dock';touch?.append(dock);
+    const recall=document.createElement('button');recall.id='maiRecall';recall.type='button';recall.textContent='DJ Inge rufen';recall.hidden=true;dock.append(recall);
+    const bar=document.getElementById('quick'),feed=document.getElementById('pointFeed'),interact=document.getElementById('interact');
+    const score=()=>{
+      const entries=[...(feed?.children||[])],last=entries.slice(-3);
+      if(!last.length){toast.hidden=true;return;}
+      const regular=last.filter(e=>/^\+8 · (DJ Inge zufrieden|Kinder zufrieden|Stimmung top bei guter Musik)$/.test(e.textContent));
+      const items=last.at(-1),bundle=regular.length>1&&regular.includes(items);
+      const text=bundle?'+'+(8*regular.length)+' · '+regular.map(e=>e.textContent.split(' · ')[1].replace(' zufrieden','').replace(' bei guter Musik','')).join(' & '):items.textContent;
+      if(toast.textContent!==text)toast.textContent=text;
+      toast.classList.toggle('neg',items.classList.contains('neg'));toast.hidden=!s||!!panel;
+    };
+    if(feed)new MutationObserver(score).observe(feed,{childList:true});
+    function paint(){
+      const playing=!!(s&&!s.finished&&!panel),p=playing&&s.leg&&(s.trailMissing||s.trailLoot),m=mobile.matches;
+      toggle.hidden=!playing;toggle.textContent=open?'▾ Bedürfnisse':'▸ Bedürfnisse';toggle.setAttribute('aria-expanded',String(open));
+      meters.style.display=playing&&open?'':'none';legend.style.display=playing&&open?'':'none';
+      const w=[];if(playing&&!open){const hi=(n,v)=>{if(v>=70)w.push(n+' '+Math.round(v));},lo=(n,v)=>{if(v<=30)w.push(n+' '+Math.round(v));};
+      hi('Hunger',s.hunger);hi('Klo',s.bladder);hi('Pegel',s.heat);lo('Wasser',s.water);lo('Zusammenhalt',s.cohesion);lo('Kinderlaune',s.kids);lo('Laune',s.adult);lo('DJ Inge',s.dj);}
+      summary.textContent=w.slice(0,2).join(' · ');
+      const goal=objective.textContent.trim(),line=route.textContent.trim();
+      objective.classList.toggle('mai-repeat',!!(playing&&goal&&line.startsWith(goal+' ·')));
+      banner.hidden=!p;if(p){const a=Math.atan2(p.y-s.y,p.x-s.x)*180/Math.PI;arrow.style.transform=`rotate(${a}deg)`;arrow.style.visibility=d(s,p)<40?'hidden':'visible';label.textContent=p.text;}
+      const call=[...side.querySelectorAll('button')].find(e=>e.textContent==='DJ Inge zurückrufen');
+      const strip=call?.parentElement,oldHint=strip?.querySelector('span');oldHint?.classList.toggle('mai-repeat',!!p);
+      const proxy=!!(m&&playing&&bar&&touch&&call&&!call.hidden&&strip.style.display!=='none');
+      call?.classList.toggle('mai-repeat',proxy);recall.hidden=!proxy;recall.onclick=proxy?()=>call.click():null;
+      if(bar){const host=m&&touch?dock:document.body;if(bar.parentElement!==host)host.append(bar);
+        bar.querySelector('[data-k=gather]')?.classList.toggle('mai-repeat',proxy);}
+      if(interact&&m)interact.textContent=interact.textContent.replace(/ \(E\)$/,'');
+      score();
     }
-    const banner=document.createElement('div');banner.id='trailBanner';
-    const arrow=document.createElement('b'),label=document.createElement('span');banner.append(arrow,label);document.body.append(banner);
-    arrow.textContent='➤';
-    function paintBanner(){
-      const p=s&&!s.finished&&!s.prologue&&s.leg&&!panel&&(s.trailMissing||s.trailLoot);
-      if(!p){banner.style.display='none';return;}
-      const a=Math.atan2(p.y-s.y,p.x-s.x)*180/Math.PI,close=d(s,p)<40;
-      banner.style.display='flex';banner.style.top=(side.getBoundingClientRect().bottom+6)+'px';
-      arrow.style.transform='rotate('+a+'deg)';arrow.style.visibility=close?'hidden':'visible';
-      label.textContent=close?'Da! '+p.text:(p.kind==='straggler'?'Zurück zum Fest: ':'Verloren: ')+p.text;
-    }
-    setInterval(()=>{paintNeeds();paintBanner();},200);paintNeeds();
+    const hud=paintHUD;paintHUD=function(){hud();paint();};
+    setInterval(paint,200);paint();
   }
   if(document.readyState==='complete')setTimeout(boot,0);else addEventListener('load',()=>setTimeout(boot,0),{once:true});
 })();
