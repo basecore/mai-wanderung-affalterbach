@@ -92,7 +92,7 @@
       ['Hofladen: Kisten','Bestellung merken']
     ];
     for(const [a,b] of edits)h=h.replace(a,b);
-    return h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,keepDJ).replace(/1\.7\.[01]/g,'1.8.1').replace('</body>','<script>addEventListener("DOMContentLoaded",'+walkUpdate.toString()+',{once:true});</script></body>');
+    return h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,keepDJ).replace(/1\.7\.[01]/g,'1.9.0').replace('</body>','<script>addEventListener("DOMContentLoaded",'+walkUpdate.toString()+',{once:true});</script><script src="festival-skip.js"></script></body>');
   };
   self.patchTrailJs=(url,t)=>{
     if(url.endsWith('/minis.js'))t=t.replaceAll('im grünen Bereich','im gelben Bereich').replaceAll('Im grünen Bereich','Im gelben Bereich').replace('.bal i{position:absolute;top:0;bottom:0;background:#4f9a58}', '.bal i{position:absolute;top:0;bottom:0;background:#f4cf4f}');
