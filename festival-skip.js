@@ -50,6 +50,37 @@
       show('skip-fest',`<h2>Fest auslassen?</h2><p>${consequence('fest',fries(s.stage)&&!f.fries).summary}. Für offene Aufgaben gibt es keine Punkte. Bereits verdiente Punkte bleiben.</p><button type="button" data-decline-mini="fest">Ohne Fest weiterwandern</button> ${button('play','Auf dem Fest bleiben')}`);
     };
     setInterval(showLeave,300);
+
+    const ui=document.createElement('style');
+    ui.textContent='.box button{font-size:clamp(11px,3.3vw,14px)!important;line-height:1.2;padding-left:6px!important;padding-right:6px!important;overflow-wrap:anywhere;hyphens:auto}#needsToggle{pointer-events:auto;width:100%;text-align:left;font-size:12px;padding:5px 8px;margin:4px 0}#needsSummary{font-size:11px;color:#ffd7a0;margin:2px 0}#trailBanner{position:fixed;left:8px;right:8px;z-index:30;display:none;align-items:center;gap:12px;padding:10px 14px;background:rgba(150,40,40,.94);border:3px solid #ffe08a;border-radius:12px;color:#fff;font-weight:700;font-size:clamp(16px,5vw,22px);pointer-events:none;box-shadow:0 4px 0 #3a1414}#trailBanner b{display:inline-block;font-size:34px;line-height:1;transition:transform .15s}';
+    document.head.append(ui);
+    const meters=document.getElementById('meters'),KEYN='mai-needs-open';
+    let open=localStorage.getItem(KEYN)==='1';
+    const toggle=document.createElement('button'),summary=document.createElement('div');
+    toggle.id='needsToggle';toggle.type='button';summary.id='needsSummary';
+    meters.before(toggle);toggle.after(summary);
+    const setOpen=v=>{open=v;try{localStorage.setItem(KEYN,v?'1':'0');}catch{}paintNeeds();};
+    toggle.onclick=()=>setOpen(!open);
+    function paintNeeds(){
+      toggle.textContent=(open?'▾ Bedürfnisse einklappen':'▸ Bedürfnisse anzeigen');
+      meters.style.display=open?'':'none';legend.style.display=open?'':'none';summary.style.display=open?'none':'';
+      if(!s||open)return;
+      const w=[];const hi=(n,v)=>{if(v>=70)w.push('⚠ '+n+' '+Math.round(v));},lo=(n,v)=>{if(v<=30)w.push('⚠ '+n+' '+Math.round(v));};
+      hi('Hunger',s.hunger);hi('Klo',s.bladder);hi('Pegel',s.heat);lo('Wasser',s.water);lo('Zusammenhalt',s.cohesion);lo('Kinderlaune',s.kids);lo('Laune',s.adult);lo('DJ Inge',s.dj);
+      summary.textContent=w.length?w.slice(0,4).join(' · '):'Alles im grünen Bereich';
+    }
+    const banner=document.createElement('div');banner.id='trailBanner';
+    const arrow=document.createElement('b'),label=document.createElement('span');banner.append(arrow,label);document.body.append(banner);
+    arrow.textContent='➤';
+    function paintBanner(){
+      const p=s&&!s.finished&&!s.prologue&&s.leg&&!panel&&(s.trailMissing||s.trailLoot);
+      if(!p){banner.style.display='none';return;}
+      const a=Math.atan2(p.y-s.y,p.x-s.x)*180/Math.PI,close=d(s,p)<40;
+      banner.style.display='flex';banner.style.top=(side.getBoundingClientRect().bottom+6)+'px';
+      arrow.style.transform='rotate('+a+'deg)';arrow.style.visibility=close?'hidden':'visible';
+      label.textContent=close?'Da! '+p.text:(p.kind==='straggler'?'Zurück zum Fest: ':'Verloren: ')+p.text;
+    }
+    setInterval(()=>{paintNeeds();paintBanner();},200);paintNeeds();
   }
   if(document.readyState==='complete')setTimeout(boot,0);else addEventListener('load',()=>setTimeout(boot,0),{once:true});
 })();
