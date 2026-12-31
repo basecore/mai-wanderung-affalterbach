@@ -25,7 +25,7 @@
     tempo.onclick=()=>{if(!active()||panel)return;s.trailSlow=!s.trailSlow;paint();save();};
     call.onclick=()=>{if(!active()||panel)return;unlock();groupAction('gather');};
     const oldGroup=groupAction;groupAction=function(k){if(k!=='gather')return oldGroup(k);if(!active()||slow()||used()>=2)return; s.djCalls=used()+1;s.trailRecalled=true;oldGroup(k);save();paint();};
-    const oldNear=getNear;getNear=function(){const p=task();return p&&d(s,p)<27?p:oldNear();};
+    const oldNear=getNear;getNear=function(){const p=task();return p&&d(s,p)<40?p:oldNear();};
     window.maiHold=n=>{const p=active()&&s.trailMissing;if(!p||n.name!==p.who)return false;n.x=p.x;n.y=p.y;n.walking=false;return true;};
     const oldAction=action;action=function(){
       if(!s||panel||s.finished)return oldAction();const was=active(),n=getNear();
@@ -34,13 +34,13 @@
       }
       if(was&&n?.kind==='trail-loot'){s.trailLoot=null;points(15,'Klamotten vom Weg aufgehoben');sayLine('Hans','Wieder im Wagen. Jetzt aber richtig verstauen!');save();paint();return;}
       if(was&&(n?.kind==='park'||n?.kind==='finish')){
-        if(task()){sayLine('Hans',s.trailMissing?'Mir lassen niemand am Fest zurück.':'Halt, da liegt noch was auf dem Weg!');return;}
+        if(task()){sayLine('Hans',s.trailMissing?s.trailMissing.who+' steht noch am Fest. Geh zurück und hol die Person ab!':'Halt, da liegt noch was auf dem Weg!');return;}
         if(!slow()&&used()===0){sayLine('Hans','Einmal '+dj+' zurückrufen oder gemütlich weiterlaufen.');return;}
       }
       oldAction();
       if(!was&&active()&&(s.stage===0||s.stage===2)){
-        const who=s.stage===0?'Allen':(Math.random()<.5?'Lina':'Basti'), p=spots(s.stage)[s.stage===0?5:3];
-        s.trailMissing={x:p.x,y:p.y+12,who,kind:'straggler',text:who+' abholen'};
+        const who=s.stage===0?'Allen':(Math.random()<.5?'Lina':'Basti'), p=spots(s.stage)[0];
+        s.trailMissing={x:p.x+32,y:p.y+6,who,kind:'straggler',text:who+' abholen',until:(s.elapsed||0)+110};
         sayLine('Hans',who+' hat sich verratscht. Hol mer die Person noch ab!');save();paint();
       }
     };
@@ -62,6 +62,11 @@
           s.trailNextDrop=s.trailWalk+24+Math.random()*12;sayLine('Hans','Ups, '+text+' vom Bollerwagen gefallen!');save();
         }
       }
+      if(s.trailMissing){const m=s.trailMissing;
+        if(d(s,m)<22){s.trailMissing=null;points(20,m.who+' vom Fest abgeholt');apply({cohesion:4});sayLine(m.who,'Wie, ihr laufet scho? I komm ja!');save();}
+        else if((s.elapsed||0)>m.until){s.trailMissing=null;points(-10,m.who+' ist allein nachgelaufen');apply({cohesion:-5});sayLine(m.who,'Ihr hent mi vergesse! I bin halt selber hinterher.');save();}
+      }
+      if(s.trailLoot&&d(s,s.trailLoot)<18){s.trailLoot=null;points(15,'Klamotten vom Weg aufgehoben');sayLine('Hans','Wieder im Wagen. Jetzt aber richtig verstauen!');save();}
       const h=people[0];if(!h)return;
       const hx=s.hx??1,hy=s.hy??0;
       if(now>=wishAt&&!wish&&people.length>2){
@@ -84,6 +89,18 @@
         toward(h,goal,0,176,dt);
       }
     };
+    let lastPee=0;
+    function peeNow(){
+      if(s.bladder<25){sayLine('Hans','Alles gut. Des isch a Busch, net a Verpflichtung.');return;}
+      s.bladder=7;playerAct={kind:'pee',until:now+2.55,x:s.x,y:s.y-6};
+      sayLine('Hans','I bin kurz hinder’m Busch. Des isch kei Programmpunkt.');apply({cohesion:4});tone(240,.12,'triangle');save();
+    }
+    for(const ev of ['pointerdown','touchstart','mousedown','click'])document.addEventListener(ev,e=>{
+      const b=e.target.closest&&e.target.closest('button,[role=button]');
+      if(!b||!/Pinkelpause/.test(b.textContent)||!s||!s.leg||panel||s.finished)return;
+      e.stopImmediatePropagation();e.preventDefault();
+      const ms=Date.now();if(ms-lastPee<600)return;lastPee=ms;peeNow();
+    },true);
     setInterval(paint,250);
     const oldPerson=person;person=function(c,x,y,i,t,walk,player,act,dance,face){
       if(i===0&&nap&&now<nap.until&&active()&&x===nap.x&&y===nap.y){
@@ -94,7 +111,7 @@
       }return oldPerson(c,x,y,i,t,walk,player,act,dance,face);
     };
     const draw=render;render=function(dt){draw(dt);const p=task();if(!p||panel)return;
-      const x=p.x-camera.x,y=p.y-camera.y;g.save();if(p.kind==='trail-loot'){rect(g,x-6,y-5,12,10,'#ffe095');rect(g,x-3,y-3,6,6,'#ad5176');}tag(g,x,y-26,p.text);g.restore();
+      const x=p.x-camera.x,y=p.y-camera.y;g.save();if(p.kind==='trail-loot'){rect(g,x-6,y-5,12,10,'#ffe095');rect(g,x-3,y-3,6,6,'#ad5176');}else{rect(g,x-3,y-12,6,6,'#edb68d');rect(g,x-4,y-6,8,9,'#e08a4a');rect(g,x-3,y+3,3,5,'#3b4262');rect(g,x+1,y+3,3,5,'#3b4262');}tag(g,x,y-26,p.text);g.restore();
     };
   }
   self.patchTrail=h=>{
@@ -113,7 +130,8 @@
       ['Hofladen: Kisten','Bestellung merken']
     ];
     for(const [a,b] of edits)h=h.replace(a,b);
-    return h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,keepDJ).replace(/1\.7\.[01]/g,'1.10.0').replace('</body>','<script>addEventListener("DOMContentLoaded",'+walkUpdate.toString()+',{once:true});</script><script src="festival-skip.js"></script></body>');
+    h=h.replace(/\['Gruppe',/,"['Zusammenhalt',").replace(/\['Kinder',/,"['Kinderlaune',");
+    return h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,keepDJ).replace(/1\.7\.[01]/g,'1.10.1').replace('</body>','<script>addEventListener("DOMContentLoaded",'+walkUpdate.toString()+',{once:true});</script><script src="festival-skip.js"></script></body>');
   };
   self.patchTrailJs=(url,t)=>{
     if(url.endsWith('/minis.js'))t=t.replaceAll('im grünen Bereich','im gelben Bereich').replaceAll('Im grünen Bereich','Im gelben Bereich').replace('.bal i{position:absolute;top:0;bottom:0;background:#4f9a58}', '.bal i{position:absolute;top:0;bottom:0;background:#f4cf4f}');
